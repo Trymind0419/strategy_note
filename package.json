@@ -1,0 +1,16 @@
+{
+  "name": "strategy-note",
+  "private": true,
+  "workspaces": ["shared", "svr", "app"],
+  "scripts": {
+    "dev": "bun run --filter svr --filter app dev",
+    "dev:svr": "bun run --cwd svr dev",
+    "dev:app": "bun run --cwd app dev",
+    "test": "bun test shared svr",
+    "e2e": "bunx playwright test",
+    "typecheck": "bun run --filter '*' typecheck"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
