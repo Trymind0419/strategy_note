@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
 import { DevBoardPage } from './pages/DevBoardPage';
 
+/** Static live-demo build (GitHub Pages): no backend, the tactic board is the home page */
+export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
+const BASE = import.meta.env.BASE_URL;
+const REPO_URL = 'https://github.com/Trymind0419/strategy_note';
+
 /** To be replaced with React Router in Phase 2 */
 export function App() {
   const path = window.location.pathname;
   return (
     <>
       <header className="topbar">
-        <a href="/" className="brand">
-          <img src="/favicon.svg" alt="" width={24} height={24} />
+        <a href={BASE} className="brand">
+          <img src={`${BASE}favicon.svg`} alt="" width={24} height={24} />
           Strategy Note
         </a>
-        <nav>
-          <a href="/dev/board">Tactic Board</a>
-        </nav>
+        <nav>{IS_DEMO ? <a href={REPO_URL}>GitHub ↗</a> : <a href="/dev/board">Tactic Board</a>}</nav>
       </header>
-      <main>{path.startsWith('/dev/board') ? <DevBoardPage /> : <HomePage />}</main>
+      <main>{IS_DEMO || path.startsWith('/dev/board') ? <DevBoardPage /> : <HomePage />}</main>
     </>
   );
 }

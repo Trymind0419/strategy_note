@@ -3,10 +3,15 @@
 **A tactics notebook for amateur football teams: the coach draws the play once, and every player watches it move step by step on their phone.**
 
 <p align="center">
+  <a href="https://trymind0419.github.io/strategy_note/"><b>▶ Try the live demo</b></a>
+  &nbsp;·&nbsp; no sign-up, runs in your browser (desktop or phone)
+</p>
+
+<p align="center">
   <img src="docs/demo-playback.gif" alt="Animated tactic board: a winger dribbles to the byline, cuts the ball back, and a late-arriving midfielder scores" width="588">
 </p>
 
-<p align="center"><sub>The built-in sample play, “Cutback after reaching the byline”, shown at 1× speed. Every frame is rendered by the app itself.</sub></p>
+<p align="center"><sub>One of the five built-in example plays, “Cutback after reaching the byline”, shown at 1× speed. Every frame is rendered by the app itself.</sub></p>
 
 ---
 
@@ -34,6 +39,22 @@ The full product vision has three parts:
 ---
 
 ## What works today
+
+### 📚 Five example plays, ready to watch
+
+Pick one from the **Example plays** bar in the [live demo](https://trymind0419.github.io/strategy_note/). Each one is written for amateur level, and every step has a caption saying who does what.
+
+| Play | Level | Type | What it teaches |
+|---|---|---|---|
+| **Cutback after reaching the byline** | Intermediate | Final third | Get to the byline and pull it back to a runner who arrives late. Defenders are facing their own goal. |
+| **One-two to beat a defender** | Beginner | Combination | Pass into the striker's feet, sprint past your marker, and take the return first time. |
+| **Full-back overlap and cross** | Beginner | Wide play | Make a 2 v 1 on the wing, then cross for near-post and far-post runs. |
+| **Win it and break in three lanes** | Beginner | Counter-attack | After winning the ball, play forward at once, use both wings, and finish at the far post. |
+| **Near-post corner flick-on** | Beginner | Set piece | Drive the corner to the near post, flick it on, and score at the far post. |
+
+<p align="center">
+  <img src="docs/demo-counter.gif" alt="Animated counter-attack: the ball is won in midfield, played forward, switched to the free winger and crossed for a far-post finish" width="688">
+</p>
 
 ### ▶ Viewer: watch a play step by step
 
@@ -78,7 +99,7 @@ Players mostly look at plays on a phone, so the viewer is built for a 375 px wid
 │  schema.ts    Zod schema for a play (limits, 200 KB cap, publish rules)              │
 │  ops.ts       pure edit operations: add / move / delete / add step / along arrows    │
 │  timeline.ts  playback math: time → { frame, phase, interpolated positions, opacity }│
-│  presets.ts   formations · samples.ts  the cutback example                           │
+│  presets.ts   formations · samplePlays.ts  the five example plays                    │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -117,14 +138,20 @@ bun install
 bun run dev          # starts svr on :9101 and app on :9100
 ```
 
-Open **http://localhost:9100/dev/board**. Click **Load sample** to see the cutback play, or **New 4-4-2** to start drawing. Your board is saved in the browser's localStorage as you work.
+Open **http://localhost:9100/dev/board**. Pick a play from **Example plays**, or click **New 4-4-2** to start drawing. Your board is saved in the browser's localStorage as you work.
+
+To build the static live demo yourself (board only, no backend), as the GitHub Pages workflow does:
+
+```bash
+VITE_DEMO=1 VITE_BASE=/strategy_note/ bun run --cwd app build   # output: app/dist
+```
 
 Ports can be changed with the `APP_PORT` and `SVR_PORT` environment variables. The frontend's `/api` proxy follows `SVR_PORT`.
 
 ### Tests
 
 ```bash
-bun run test         # 34 unit tests: schema limits, timeline interpolation, edit operations, server
+bun run test         # 35 unit tests: schema limits, timeline interpolation, edit operations, server
 bun run typecheck    # TypeScript across shared, svr and app
 bun run e2e          # Playwright: desktop + 375 px mobile (uses your installed Chrome)
 ```
@@ -158,7 +185,8 @@ bun run e2e          # Playwright: desktop + 375 px mobile (uses your installed 
 ```
 app/      React frontend: board/ (BoardCanvas, BoardEditor, BoardPlayer), pages/
 svr/      Hono API: SQLite connection and migrations
-shared/   Zod schema, edit operations, playback timeline, presets, sample play
+shared/   Zod schema, edit operations, playback timeline, presets, example plays
 e2e/      Playwright tests
 docs/     README images (generated from the running app)
+.github/  GitHub Pages workflow: unit tests, then builds and deploys the live demo
 ```

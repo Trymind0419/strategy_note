@@ -8,6 +8,8 @@ const svrPort = Number(process.env.SVR_PORT ?? 9101);
 
 export default defineConfig({
   plugins: [react()],
+  // GitHub Pages serves the demo under /strategy_note/ (set by the deploy workflow)
+  base: process.env.VITE_BASE ?? '/',
   server: {
     host: '0.0.0.0',
     port: appPort,

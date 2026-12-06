@@ -1,9 +1,18 @@
-import { applyFormation, cutbackSample, emptyDiagram, parseDiagram, type Diagram } from '@jn/shared';
-import { useCallback, useState } from 'react';
+import { applyFormation, emptyDiagram, parseDiagram, samplePlays, type Diagram } from '@jn/shared';
+import { useCallback, useRef, useState } from 'react';
 import { BoardEditor } from '../board/BoardEditor';
 import { BoardPlayer } from '../board/BoardPlayer';
 
 const STORAGE_KEY = 'jn.dev.board';
+const SAMPLE_KEY = 'jn.dev.sample';
+
+function savedSampleId(): string | null {
+  try {
+    return localStorage.getItem(SAMPLE_KEY);
+  } catch {
+    return null;
+  }
+}
 
 function loadSaved(): Diagram | null {
   try {
@@ -18,26 +27,37 @@ function loadSaved(): Diagram | null {
 
 /** Dev tactic board page (Phase 1) — exercises editing and playback with local state, no DB */
 export function DevBoardPage() {
-  const [diagram, setDiagram] = useState<Diagram>(() => loadSaved() ?? cutbackSample);
+  const [diagram, setDiagram] = useState<Diagram>(() => loadSaved() ?? samplePlays[0]!.diagram);
+  // Which example is on the board (null = the user's own edits)
+  const [sampleId, setSampleId] = useState<string | null>(() => (loadSaved() ? savedSampleId() : samplePlays[0]!.id));
   const [tab, setTab] = useState<'play' | 'edit'>('play');
   const [editorKey, setEditorKey] = useState(0);
   const [teamColor, setTeamColor] = useState('#1E6FD9');
   const [copied, setCopied] = useState(false);
+  // The board as last loaded; the editor reports it once on mount, which is not an edit
+  const loadedRef = useRef(diagram);
 
   const onChange = useCallback((d: Diagram) => {
+    if (d === loadedRef.current) return;
     setDiagram(d);
+    setSampleId(null);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      localStorage.removeItem(SAMPLE_KEY);
     } catch {
       /* Editing still works if saving fails */
     }
   }, []);
 
-  const load = (d: Diagram) => {
+  const load = (d: Diagram, id: string | null = null) => {
+    loadedRef.current = d;
     setDiagram(d);
+    setSampleId(id);
     setEditorKey((k) => k + 1);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      if (id) localStorage.setItem(SAMPLE_KEY, id);
+      else localStorage.removeItem(SAMPLE_KEY);
     } catch {
       /* ignore */
     }
@@ -57,13 +77,10 @@ export function DevBoardPage() {
     <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Dev · Phase 1</p>
+          <p className="eyebrow">{import.meta.env.VITE_DEMO === '1' ? 'Live demo · your board is saved in this browser' : 'Dev · Phase 1'}</p>
           <h1>Tactic Board</h1>
         </div>
         <div className="toolbar wrap">
-          <button type="button" className="btn" onClick={() => window.confirm('Load the cutback sample? Your current board will be lost.') && load(cutbackSample)}>
-            Load sample
-          </button>
           <button
             type="button"
             className="btn"
@@ -81,6 +98,26 @@ export function DevBoardPage() {
         </div>
       </header>
 
+      <div className="sample-picker" role="group" aria-label="Example plays">
+        <span className="sample-picker-label">Example plays</span>
+        {samplePlays.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={`chip ${sampleId === s.id ? 'on' : ''}`}
+            aria-pressed={sampleId === s.id}
+            onClick={() => {
+              if (sampleId === s.id) return;
+              if (sampleId === null && !window.confirm(`Load "${s.title}"? Your own board will be replaced.`)) return;
+              load(s.diagram, s.id);
+            }}
+          >
+            {s.title}
+            <span className="chip-level">{s.level}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'play'} className={tab === 'play' ? 'on' : ''} onClick={() => setTab('play')}>
           View
@@ -92,7 +129,7 @@ export function DevBoardPage() {
 
       {tab === 'play' ? (
         <div className="detail-layout">
-          <BoardPlayer diagram={diagram} teamColor={teamColor} title="Cutback after reaching the byline" />
+          <BoardPlayer key={editorKey} diagram={diagram} teamColor={teamColor} title={samplePlays.find((s) => s.id === sampleId)?.title ?? 'My play'} />
         </div>
       ) : (
         <BoardEditor key={editorKey} initial={diagram} teamColor={teamColor} onChange={onChange} />

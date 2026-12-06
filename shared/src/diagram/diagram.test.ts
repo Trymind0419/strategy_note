@@ -17,6 +17,7 @@ import {
   publishIssues,
   removeFrame,
   removeObject,
+  samplePlays,
   stateAt,
   totalDuration,
   type Diagram,
@@ -28,6 +29,16 @@ describe('diagram schema', () => {
   test('the cutback sample is valid', () => {
     const r = parseDiagram(cutbackSample);
     expect(r.ok).toBe(true);
+  });
+
+  test('every example play is valid and ready to publish', () => {
+    expect(samplePlays.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(samplePlays.map((s) => s.id)).size).toBe(samplePlays.length);
+    for (const s of samplePlays) {
+      const r = parseDiagram(s.diagram);
+      expect(r.ok).toBe(true);
+      if (r.ok) expect(publishIssues(r.diagram)).toEqual([]);
+    }
   });
 
   test('validates JSON strings too', () => {
