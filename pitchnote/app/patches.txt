@@ -1,0 +1,317 @@
+피치노트 본체에 넣는 변경 목록. merge.mjs가 위에서부터 차례로 적용. 본체 = pitchnote-src.html (2026-12-09 23:08 라이브본, 영상 제안 반영본과 같은 내용).
+형식: "=== 이름" 아래 "--- old"(본체에 딱 한 번 나오는 글자, 한 줄)와 "--- new"(바꿀 글자).
+{{LIBRARY_ITEMS}}, {{PF_GEOMETRY}}는 merge.mjs가 채움. 라이브 아티팩트에 반영할 때도 이 old/new 쌍을 그대로 씀.
+
+=== 선: 상대 이동선은 더 가늘고 짧은 점
+--- old
+runA:{s:COL.runA,w:.42,dash:'1.2 .8',mk:'runA'}
+--- new
+runA:{s:COL.runA,w:.32,dash:'.5 .8',mk:'runA'}
+
+=== 판: 강조 구역(hl)·분석(ana) 층 추가
+--- old
+['field','pc','zones','ghost','gdef','arrows','players','ball','probe','draft'].forEach(k=>{G[k]=el('g',null,svg);});
+--- new
+['field','pc','zones','hl','ana','ghost','gdef','arrows','players','ball','probe','draft'].forEach(k=>{G[k]=el('g',null,svg);});G.hl.setAttribute('pointer-events','none');G.ana.setAttribute('pointer-events','none');
+
+=== 선: 어두운 테두리, 공중 패스(바닥 그림자 + 착지 원), 공간 패스(착지 원)
+--- old
+const at={d,stroke:st.s,'stroke-width':st.w,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','marker-end':`url(#mk-${st.mk})`};if(st.dash)at['stroke-dasharray']=st.dash;if(a.ignored)at.opacity=.4;el('path',at,g);
+--- new
+const dim=a.ignored?.4:null,flight=a.t==='pass'&&a.air;
+    if(flight)el('path',{d,transform:'translate(.9 1.1)',stroke:'rgba(6,28,10,.42)','stroke-width':st.w,'stroke-dasharray':'1 .9',fill:'none','stroke-linecap':'round',opacity:dim},g);
+    if(flight||(a.t==='pass'&&a.land)){const e=toV(a.p[1][0],a.p[1][1]);el('circle',{cx:e[0].toFixed(2),cy:e[1].toFixed(2),r:1.75,fill:'rgba(6,28,10,.16)',stroke:'rgba(255,255,255,.92)','stroke-width':.26,'stroke-dasharray':'.7 .55',opacity:dim},g);}
+    el('path',{d,stroke:'rgba(6,28,10,.5)','stroke-width':st.w+.36,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':st.dash||null,opacity:dim},g);
+    const at={d,stroke:st.s,'stroke-width':st.w,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','marker-end':`url(#mk-${st.mk})`};if(st.dash)at['stroke-dasharray']=st.dash;if(a.ignored)at.opacity=.4;el('path',at,g);
+
+=== 장면 계산: 화살표의 공중·착지 표시를 장면으로 넘김
+--- old
+const r={id:a.id,t:a.t,p:[a.p[0].slice(),a.p[1].slice()],step:a.step};if(a.c)r.c=a.c.slice();
+--- new
+const r={id:a.id,t:a.t,p:[a.p[0].slice(),a.p[1].slice()],step:a.step};if(a.c)r.c=a.c.slice();if(a.air)r.air=true;if(a.land)r.land=true;
+
+=== 시나리오: 단계의 air·land 읽기 (air를 안 적으면 휘어진 패스를 공중 패스로 봄)
+--- old
+_f:{drib:!!st.drib,shot:!!st.shot}});
+--- new
+_f:{drib:!!st.drib,shot:!!st.shot,air:st.air!=null?!!st.air:!!(st.curve&&!st.shot),land:!!st.land}});
+
+=== 시나리오: 패스 화살표에 공중·착지 표시
+--- old
+const t=B._f.shot?'shot':B._f.drib?'drib':'pass';arr.push(mkArrow(t,A.ball,B.ball,.9,B._f.shot?.2:1.4,B.ballC));}
+--- new
+const t=B._f.shot?'shot':B._f.drib?'drib':'pass';const ba=mkArrow(t,A.ball,B.ball,.9,B._f.shot?.2:1.4,B.ballC);if(t==='pass'){if(B._f.air)ba.air=true;if(B._f.land)ba.land=true;}arr.push(ba);}
+
+=== 시나리오: 강조 구역(zones) 넘김
+--- old
+title:def.title,memo:{opp:'',key:''},kind:def.kind||'preset'};
+--- new
+title:def.title,memo:{opp:'',key:''},kind:def.kind||'preset',...(Array.isArray(def.zones)&&def.zones.length?{zones:clone(def.zones)}:{})};
+
+=== 저장·불러오기: 화살표의 공중·착지 표시 유지 (형식 2)
+--- old
+if(a.quiet)r.quiet=true;if(a.cap)r.cap=String(a.cap).slice(0,80);return r;});
+--- new
+if(a.quiet)r.quiet=true;if(a.air)r.air=true;if(a.land)r.land=true;if(a.cap)r.cap=String(a.cap).slice(0,80);return r;});
+
+=== 저장·불러오기: 화살표의 공중·착지 표시 유지 (형식 1)
+--- old
+const r={id:a.id||uid('a'),t:a.t,p:a.p};if(a.c)r.c=a.c;return r;}
+--- new
+const r={id:a.id||uid('a'),t:a.t,p:a.p};if(a.c)r.c=a.c;if(a.air)r.air=true;if(a.land)r.land=true;return r;}
+
+=== 저장·불러오기: 강조 구역 검사 함수
+--- old
+const normMeta=x=>({cur:0,
+--- new
+/* 강조 구역: 모양과 좌표가 맞는 것만 통과 */
+const HL_TONES=['aim','ours','theirs','note'];
+function normZones(z){
+  const ok=q=>Array.isArray(q)&&q.length===2&&isFinite(q[0])&&isFinite(q[1]);
+  const out=(Array.isArray(z)?z:[]).slice(0,8).map(q=>{
+    if(!q)return null;const r={tone:HL_TONES.includes(q.tone)?q.tone:'note',label:String(q.label||'').slice(0,20)};
+    if(q.shape==='rect'&&ok(q.a)&&ok(q.b))return Object.assign(r,{shape:'rect',a:q.a,b:q.b});
+    if(q.shape==='ellipse'&&ok(q.c)&&ok(q.r))return Object.assign(r,{shape:'ellipse',c:q.c,r:q.r});
+    if(q.shape==='poly'&&Array.isArray(q.pts)&&q.pts.length>=3&&q.pts.length<=12&&q.pts.every(ok))return Object.assign(r,{shape:'poly',pts:q.pts});
+    return null;}).filter(Boolean);
+  return out.length?{zones:out}:{};
+}
+const normMeta=x=>({cur:0,
+
+=== 저장·불러오기: 강조 구역 유지
+--- old
+memo:{opp:(x.memo&&x.memo.opp)||'',key:(x.memo&&x.memo.key)||''},kind:x.kind||'board'});
+--- new
+memo:{opp:(x.memo&&x.memo.opp)||'',key:(x.memo&&x.memo.key)||''},kind:x.kind||'board',...normZones(x.zones)});
+
+=== 판: 강조 구역 그리기
+--- old
+function renderZones(){
+--- new
+/* 강조 구역(기본 전술에 딸린 표시): 노림 · 우리 우위 · 상대 쏠림 · 참고 */
+const HL_FILL={aim:'rgba(255,225,77,.26)',ours:'rgba(130,185,255,.32)',theirs:'rgba(224,69,69,.28)',note:'rgba(255,255,255,.14)'};
+function renderHL(){
+  G.hl.innerHTML='';const zs=S.zones;if(!zs||!zs.length||UI.hideHL)return;
+  const pos=curF().pos,line={stroke:'rgba(255,255,255,.75)','stroke-width':.22,'stroke-dasharray':'.9 .7','stroke-linejoin':'round'};
+  for(const z of zs){
+    const fill=HL_FILL[z.tone]||HL_FILL.note;let box;
+    if(z.shape==='ellipse'){const c=toV(z.c[0],z.c[1]),rx=Board.vertical?z.r[1]:z.r[0],ry=Board.vertical?z.r[0]:z.r[1];
+      el('ellipse',Object.assign({cx:c[0],cy:c[1],rx,ry,fill},line),G.hl);box=[c[0]-rx,c[1]-ry,c[0]+rx,c[1]+ry];}
+    else{const pts=z.shape==='rect'?[[z.a[0],z.a[1]],[z.b[0],z.a[1]],[z.b[0],z.b[1]],[z.a[0],z.b[1]]]:z.pts;const v=pts.map(p=>toV(p[0],p[1]));
+      el('polygon',Object.assign({points:v.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' '),fill},line),G.hl);
+      const xs=v.map(p=>p[0]),ys=v.map(p=>p[1]);box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];}
+    if(!z.label)continue;
+    // 라벨 자리: 구역 위, 아래, 안쪽 위, 안쪽 아래 가운데 선수 토큰과 가장 덜 겹치는 곳
+    const w=[...z.label].reduce((s,c)=>s+(/[ -~]/.test(c)?1.1:2),0),cx=(box[0]+box[2])/2,maxY=(Board.vertical?L:W)-.6;
+    let best=box[1]+2.6,bd=-1;
+    for(const y of[box[1]-.9,box[3]+2.3,box[1]+2.6,box[3]-1]){if(y<2.4||y>maxY)continue;let d=1e9;
+      for(const id in pos){const q=toV(pos[id][0],pos[id][1]);d=Math.min(d,Math.hypot(Math.max(0,Math.abs(q[0]-cx)-w/2-2.2),Math.max(0,Math.abs(q[1]-(y-.7))-3.2)));}
+      if(d>bd){bd=d;best=y;}if(d>.4)break;}
+    const t=el('text',{x:cx.toFixed(2),y:best.toFixed(2),'text-anchor':'middle','font-size':2,'font-weight':700,fill:'#fff',stroke:'rgba(0,0,0,.5)','stroke-width':.34,'paint-order':'stroke','font-family':'Pretendard Variable, Pretendard, sans-serif'},G.hl);t.textContent=z.label;
+  }
+}
+function renderZones(){
+
+=== 판: 장면을 그릴 때 강조 구역·분석도 같이
+--- old
+renderZones();renderGhost();renderArrows(f.arrows);
+--- new
+renderZones();renderHL();renderAna(f.pos,f.ball);renderGhost();renderArrows(f.arrows);
+
+=== 판: 재생 중에도 분석 다시 그림
+--- old
+if(overlayOn())schedulePC(pos,ball,segVel(k));
+--- new
+if(overlayOn())schedulePC(pos,ball,segVel(k));
+  renderAna(pos,ball);
+
+=== 판: 선수·공을 끄는 동안에도 분석 다시 그림
+--- old
+schedulePC(f.pos,f.ball,null);scheduleGhost();
+--- new
+schedulePC(f.pos,f.ball,null);scheduleGhost();renderAna(f.pos,f.ball);
+
+=== 분석: 팀 간격·패스 길 (PitchFlow 계산)
+--- old
+// ghosting: where the defending team would stand if it held the measured average block (+ goal-side marking)
+--- new
+/* ================= 팀 간격 · 패스 길 (PitchFlow의 계산을 옮김) ================= */
+const PF=(()=>{
+{{PF_GEOMETRY}}
+return{teamCompactness,coverShadowCone,inCoverShadow};})();
+function renderAna(pos,ball){
+  G.ana.innerHTML='';const lg=$('#anaLegend');
+  if((!UI.shadow&&!UI.hull)||MV.on){lg.hidden=true;return;}
+  const out=[],shown=p=>pos[p.id]&&(p.team==='home'||S.showAway),outfield=t=>S.players.filter(p=>p.team===t&&p.role!=='GK'&&shown(p));
+  const poly=pts=>pts.map(q=>{const v=toV(q[0],q[1]);return v[0].toFixed(2)+','+v[1].toFixed(2);}).join(' ');
+  if(UI.hull)for(const t of['home','away']){const m=PF.teamCompactness(outfield(t).map(p=>pos[p.id]));if(!m)continue;
+    el('polygon',{points:poly(m.hull),fill:TEAM[t],'fill-opacity':.16,stroke:TEAM[t],'stroke-width':.3,'stroke-opacity':.85,'stroke-linejoin':'round'},G.ana);
+    out.push(`${t==='home'?'우리':'상대'} 폭 ${Math.round(m.width)}m · 깊이 ${Math.round(m.depth)}m`);}
+  if(UI.shadow&&ball&&S.showBall){
+    // 공격 팀: 공을 발밑에 둔 선수(시나리오가 공을 놓는 자리와 0.6m 안)의 팀, 없으면 공에 가장 가까운 선수의 팀.
+    // 가까운 선수만 보면 바짝 붙은 압박 선수를 공 가진 선수로 잘못 봄
+    let near=null,nd=1e9,hold=null,hd=.6;
+    for(const p of S.players){if(!shown(p))continue;const q=pos[p.id],d=dist(q,ball);if(d<nd){nd=d;near=p;}
+      const h=dist([q[0]+(p.team==='home'?1.5:-1.5),q[1]+.9],ball);if(h<hd){hd=h;hold=p;}}
+    near=hold||near;
+    if(near){const att=near.team,defs=outfield(att==='home'?'away':'home'),hid=[];
+      for(const d of defs){const c=PF.coverShadowCone(ball,pos[d.id]);if(c)el('polygon',{points:poly(c.polygon),fill:'rgba(0,0,0,.26)'},G.ana);}
+      for(const r of S.players){if(r.team!==att||!shown(r)||dist(pos[r.id],ball)<3)continue;
+        if(defs.some(d=>dist(pos[d.id],ball)<=26&&PF.inCoverShadow(ball,pos[d.id],pos[r.id]))){hid.push(r.num);const v=toV(pos[r.id][0],pos[r.id][1]);el('circle',{cx:v[0].toFixed(2),cy:v[1].toFixed(2),r:(3*Lab.ts).toFixed(2),fill:'none',stroke:'#111','stroke-width':.3,'stroke-dasharray':'.8 .6'},G.ana);}}
+      out.push(hid.length?`패스 길 가려짐: ${hid.sort((a,b)=>a-b).map(n=>n+'번').join(', ')}`:'패스 길 가려진 선수 없음');}
+  }
+  lg.hidden=!out.length;lg.textContent=out.join(' / ');
+}
+function toggleShadow(on){UI.shadow=on==null?!UI.shadow:!!on;renderAna(curF().pos,curF().ball);{const c=$('#swShadow');if(c)c.checked=UI.shadow;}if(UI.shadow)toast('어두운 띠: 공에서 볼 때 수비 뒤로 가려지는 패스 길 · 점선 고리: 가려진 선수');}
+function toggleHull(on){UI.hull=on==null?!UI.hull:!!on;renderAna(curF().pos,curF().ball);{const c=$('#swHull');if(c)c.checked=UI.hull;}if(UI.hull)toast('색 도형: 필드 선수가 차지한 범위 · 아래 줄에 폭과 깊이');}
+// ghosting: where the defending team would stand if it held the measured average block (+ goal-side marking)
+
+=== 범례: 공중 패스
+--- old
+<span><i class="lg ln"><svg viewBox="0 0 28 12"><path d="M4 6H24" stroke="#fff" stroke-width="2"/></svg></i>패스</span>
+--- new
+<span><i class="lg ln"><svg viewBox="0 0 28 12"><path d="M4 6H24" stroke="#fff" stroke-width="2"/></svg></i>패스</span>
+          <span><i class="lg ln"><svg viewBox="0 0 28 12"><path d="M3 9.5Q11 -3 20.5 6" stroke="#fff" stroke-width="1.8"/><circle cx="21.5" cy="7.5" r="3" stroke="#fff" stroke-width="1" stroke-dasharray="1.5 1.2"/></svg></i>공중 패스</span>
+
+=== 범례: 팀 간격·패스 길 수치 자리
+--- old
+<span id="ghostLegend" hidden></span>
+--- new
+<span id="ghostLegend" hidden></span>
+          <span id="anaLegend" hidden></span>
+
+=== 단축키: B 패스 길, H 팀 간격
+--- old
+else if(k==='g')toggleGhost();
+--- new
+else if(k==='g')toggleGhost();
+  else if(k==='b')toggleShadow();
+  else if(k==='h')toggleHull();
+
+=== 화살표 카드: 공중 패스 버튼
+--- old
+<button type="button" data-ac="split"${shared?'':' disabled'}>새 단계로 분리</button><button type="button" data-ac="del">삭제</button></div>
+--- new
+<button type="button" data-ac="split"${shared?'':' disabled'}>새 단계로 분리</button>${a.t==='pass'?`<button type="button" data-ac="air" aria-pressed="${!!a.air}">공중 패스</button>`:''}<button type="button" data-ac="del">삭제</button></div>
+
+=== 화살표 카드: 공중 패스 켜고 끄기
+--- old
+else if(act==='split'){
+--- new
+else if(act==='air'){if(a.air)delete a.air;else a.air=true;}
+  else if(act==='split'){
+
+=== 화살표 카드: 공중 패스 안내 문구
+--- old
+if(act!=='del'&&act!=='close')toast(`${a.step}단계로 이동`);
+--- new
+if(act==='air')toast(a.air?'공중 패스로 표시 · 바닥 그림자와 착지 원':'땅볼 패스로 표시');
+  else if(act!=='del'&&act!=='close')toast(`${a.step}단계로 이동`);
+
+=== 화살표 카드: 켜진 버튼 모양
+--- old
+.arrowcard button:disabled{opacity:.35}
+--- new
+.arrowcard button:disabled{opacity:.35}
+.arrowcard button[aria-pressed=true]{background:#F3F7F4;color:#0B140E}
+
+=== 설정: 강조 구역 표시 켜고 끄기 (구역이 있는 전술에서만 보임)
+--- old
+<label class="check"><input type="checkbox" id="swBall" ${S.showBall?'checked':''}>공 표시</label>
+--- new
+<label class="check"><input type="checkbox" id="swBall" ${S.showBall?'checked':''}>공 표시</label>${S.zones&&S.zones.length?`<label class="check"><input type="checkbox" id="swHL" ${UI.hideHL?'':'checked'}>강조 구역 표시</label>`:''}
+
+=== 설정: 강조 구역·팀 간격·패스 길 연결
+--- old
+on('swPC','change',e=>togglePC(e.target.checked));
+--- new
+on('swHL','change',e=>{UI.hideHL=!e.target.checked;renderHL();});
+  on('swHull','change',e=>toggleHull(e.target.checked));
+  on('swShadow','change',e=>toggleShadow(e.target.checked));
+  on('swPC','change',e=>togglePC(e.target.checked));
+
+=== 설정: 팀 간격·패스 길 켜고 끄기 (도구 줄은 그대로 둠)
+--- old
+<section class="pgroup"><h3>상대 분석 메모</h3>
+--- new
+<section class="pgroup"><h3>팀 간격 · 패스 길</h3><label class="check"><input type="checkbox" id="swHull" ${UI.hull?'checked':''}>팀 간격 표시 (H)</label><label class="check"><input type="checkbox" id="swShadow" ${UI.shadow?'checked':''}>가려진 패스 길 표시 (B)</label><p class="hint">팀 간격: 필드 선수가 차지한 범위와 폭·깊이 표시 · 조절은 위 '팀 모양'. 패스 길: 공에서 볼 때 수비 뒤로 가려지는 구역 · 가려진 선수는 점선 고리</p></section>
+  <section class="pgroup"><h3>상대 분석 메모</h3>
+
+=== 패스 종류 선택: 패스 버튼에 땅볼·공중 메뉴
+--- old
+<button class="tool" data-tool="pass" aria-pressed="false" title="패스 화살표 (P)"><svg viewBox="0 0 24 24"><path d="M5 19 18 6"/><path d="M10 6h8v8"/></svg><span class="lbl">패스</span></button>
+--- new
+<span class="tool-pick" id="passPick"><button class="tool" data-tool="pass" data-kind="ground" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" title="패스 화살표 (P) · 지금 땅볼 패스 · 누르면 종류 선택"><svg class="pk-g" viewBox="0 0 24 24"><path d="M5 19 18 6"/><path d="M10 6h8v8"/></svg><svg class="pk-a" viewBox="0 0 24 24"><path d="M3 17C5 6 12 4 17.5 11"/><path d="M12 10.5l5.6.6.5-5.6"/><ellipse cx="18" cy="18" rx="3.6" ry="2" stroke-width="1.5" stroke-dasharray="1.7 1.7"/></svg><span class="lbl" id="passLbl">패스</span></button><div class="tool-menu" id="passMenu" role="menu" aria-label="패스 종류" hidden><button type="button" role="menuitemradio" aria-checked="true" data-pass="ground"><i class="lg ln"><svg viewBox="0 0 28 12"><path d="M4 6H24" stroke="#fff" stroke-width="2"/></svg></i>땅볼 패스</button><button type="button" role="menuitemradio" aria-checked="false" data-pass="air"><i class="lg ln"><svg viewBox="0 0 28 12"><path d="M3 9.5Q11 -3 20.5 6" stroke="#fff" stroke-width="1.8"/><circle cx="21.5" cy="7.5" r="3" stroke="#fff" stroke-width="1" stroke-dasharray="1.5 1.2"/></svg></i>공중 패스<small>롱패스 · 크로스</small></button></div></span>
+
+=== 패스 종류 선택: 메뉴 모양
+--- old
+.tsep{width:1px;height:24px;background:var(--line);margin:0 1px}
+--- new
+.tsep{width:1px;height:24px;background:var(--line);margin:0 1px}
+.tool-pick{position:relative;display:inline-flex}
+.tool .pk-a,.tool[data-kind="air"] .pk-g{display:none}
+.tool[data-kind="air"] .pk-a{display:block}
+.tool-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:25;display:flex;flex-direction:column;gap:2px;min-width:max-content;padding:4px;background:#fff;border:1px solid var(--line);border-radius:var(--r-btn);box-shadow:0 8px 22px rgba(16,24,18,.18)}
+.tool-menu[hidden]{display:none}
+.tool-menu button{display:flex;align-items:center;gap:8px;border:0;background:none;border-radius:6px;padding:0 12px 0 8px;min-height:40px;font-size:13.5px;font-weight:600;color:var(--ink);text-align:left}
+.tool-menu button:hover{background:var(--surface-2)}
+.tool-menu button[aria-checked="true"]{background:var(--ink);color:#fff}
+.tool-menu small{font-size:12px;font-weight:500;color:var(--muted)}
+.tool-menu button[aria-checked="true"] small{color:rgba(255,255,255,.7)}
+@media (max-width:480px){.tool-menu button{min-height:44px}}
+
+=== 패스 종류 선택: 상태와 메뉴 열고 닫기
+--- old
+function setTool(t){UI.tool=t;if(UI.selArrow){UI.selArrow=null;renderBoard();}
+--- new
+// 패스 종류(땅볼·공중): 패스 도구로 그리는 화살표에 적용. 패스 버튼을 누르면 선택 메뉴가 열림
+function passMenu(open){const m=$('#passMenu'),on=open==null?m.hidden:!!open;m.hidden=!on;$('.tool[data-tool="pass"]').setAttribute('aria-expanded',String(on));}
+function setPassKind(air){UI.passAir=!!air;const b=$('.tool[data-tool="pass"]');b.dataset.kind=UI.passAir?'air':'ground';b.title=`패스 화살표 (P) · 지금 ${UI.passAir?'공중':'땅볼'} 패스 · 누르면 종류 선택`;$('#passLbl').textContent=UI.passAir?'공중':'패스';$$('#passMenu [data-pass]').forEach(x=>x.setAttribute('aria-checked',String((x.dataset.pass==='air')===UI.passAir)));toast(UI.passAir?'공중 패스로 그리기 · 롱패스, 크로스':'땅볼 패스로 그리기');}
+function setTool(t){UI.tool=t;if(t!=='pass')passMenu(false);if(UI.selArrow){UI.selArrow=null;renderBoard();}
+
+=== 패스 종류 선택: 버튼·메뉴 연결
+--- old
+$$('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+--- new
+$$('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>{setTool(b.dataset.tool);if(b.dataset.tool==='pass')passMenu();}));
+$$('#passMenu [data-pass]').forEach(b=>b.addEventListener('click',()=>{setPassKind(b.dataset.pass==='air');passMenu(false);}));
+document.addEventListener('pointerdown',e=>{if(!$('#passMenu').hidden&&!e.target.closest('#passPick'))passMenu(false);},true);
+
+=== 패스 종류 선택: 그린 패스에 적용
+--- old
+const a=mkArrow(d.t,d.a,d.b,d.fromTok?2.4:0,d.snap?2.6:0);
+--- new
+const a=mkArrow(d.t,d.a,d.b,d.fromTok?2.4:0,d.snap?2.6:0);if(d.t==='pass'&&UI.passAir)a.air=true;
+
+=== 패스 종류 선택: 그리는 동안 착지 원 미리 보기
+--- old
+if(st.dash)at['stroke-dasharray']=st.dash;el('path',at,G.draft);}
+--- new
+if(st.dash)at['stroke-dasharray']=st.dash;el('path',at,G.draft);if(drawing.t==='pass'&&UI.passAir){const e=toV(drawing.b[0],drawing.b[1]);el('circle',{cx:e[0].toFixed(2),cy:e[1].toFixed(2),r:1.75,fill:'rgba(6,28,10,.16)',stroke:'rgba(255,255,255,.92)','stroke-width':.26,'stroke-dasharray':'.7 .55'},G.draft);}}
+
+=== 패스 종류 선택: P를 한 번 더 누르면 종류 바꿈, Esc로 메뉴 닫기
+--- old
+else{const m={v:'move',r:'run',p:'pass',d:'drib',e:'erase'}[k];if(m)setTool(m);}
+--- new
+else if(e.key==='Escape')passMenu(false);
+  else{const m={v:'move',r:'run',p:'pass',d:'drib',e:'erase'}[k];if(m){if(m==='pass'&&UI.tool==='pass')setPassKind(!UI.passAir);setTool(m);}}
+
+=== 도구 버튼: 켜진 버튼에 마우스를 올려도 글자가 보이게 (원래는 흰 글자에 밝은 바탕이 됨)
+--- old
+.tool[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+--- new
+.tool[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tool[aria-pressed="true"]:hover:not(:disabled){background:var(--ink)}
+
+=== 크게 보기: 재생 중 판 방향이 바뀌면 강조 구역도 다시 그림
+--- old
+if(Play.on){prepFrame(Play.k);renderArrows(S.frames[Play.k].arrows);}else renderBoard();}
+--- new
+if(Play.on){prepFrame(Play.k);renderHL();renderArrows(S.frames[Play.k].arrows);}else renderBoard();}
+
+=== 기본 전술: 13종 추가 (7종 → 20종)
+--- old
+cap:'5번 → 10번 전진 패스. 중원에서 수적 우위로 공격 시작'}]},
+--- new
+cap:'5번 → 10번 전진 패스. 중원에서 수적 우위로 공격 시작'}]},
+{{LIBRARY_ITEMS}}

@@ -1,0 +1,8 @@
+# 공개 저장소에 올리지 않는 것. 작업 폴더에만 둠.
+
+# 피치노트 전체 소스: 라이브 원본 사본(pitchnote-src.html), 변경을 적용한 결과
+app/*.html
+# 본체에서 뽑은 장면 계산 코드. extract-pn-core.mjs 로 다시 만듦
+convert/pn-core.js
+# 전술 백과의 원본 그림과 글이 들어가는 비교 화면
+preview/
