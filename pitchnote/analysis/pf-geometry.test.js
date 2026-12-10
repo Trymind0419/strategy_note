@@ -13,6 +13,17 @@ describe('팀 간격', () => {
     expect(m.width).toBeCloseTo(10, 4);
     expect(m.centroid[0]).toBeCloseTo(20, 4);
   });
+  it('피치노트 새 판 4-3-3 필드 선수 10명 → 이름표 값: 면적 1420m² · 폭 50m · 깊이 33m, 중심 (30.45, 34)', () => {
+    // 전술판 팀 간격 이름표·범례에 나오는 숫자의 기준값(골키퍼 제외). 껍질은 수비 4 + 윙어 2 = 6점
+    const pts = [[18, 9], [15, 77 / 3], [15, 127 / 3], [18, 59], [31.5, 15], [31.5, 34], [31.5, 53], [48, 15], [48, 34], [48, 53]];
+    const m = teamCompactness(pts);
+    expect(m.hull.length).toBe(6);
+    expect(m.area).toBeCloseTo(1420, 6);
+    expect(m.width).toBeCloseTo(50, 6);
+    expect(m.depth).toBeCloseTo(33, 6);
+    expect(m.centroid[0]).toBeCloseTo(30.45, 6);
+    expect(m.centroid[1]).toBeCloseTo(34, 6);
+  });
   it('점이 3개 미만이거나 한 줄이면 null', () => {
     expect(teamCompactness([[1, 1], [2, 2]])).toBeNull();
     expect(teamCompactness([[1, 1], [2, 2], [3, 3]])).toBeNull();
